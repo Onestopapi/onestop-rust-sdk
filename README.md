@@ -29,6 +29,8 @@ let res = session.akamai_sensor(&onestop::AkamaiSensorCall { abck, bmsz, script,
 // POST res.payload as sensor_data; send res.context on the next call.
 ```
 
+For Cloudflare requests, send `request.body_bytes()?` and the supplied headers. Pass the challenge image response's `Server-Timing` as `CloudflareCall.image_server_timing` alongside its dimensions.
+
 ## Header order
 
 Copy each request's header names, values and order from a browser recording (DevTools, powhttp, Charles) of that request. Use a client that impersonates current Chrome's TLS and HTTP/2 and lets you set the header order; build the header list from your recording, in order.

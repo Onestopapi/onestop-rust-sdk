@@ -142,6 +142,9 @@ pub struct CloudflareCall {
     pub image_height: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub image_width: Option<i64>,
+    /// The challenge image response's Server-Timing header, when requested by the script.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub image_server_timing: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pat_status: Option<i64>,
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -283,6 +286,28 @@ pub struct CloudflareHttpRequest {
     pub headers: BTreeMap<String, String>,
     #[serde(default, deserialize_with = "nullable")]
     pub body: String,
+}
+
+impl CloudflareHttpRequest {
+    /// The content-type header supplied by the API.
+    pub fn content_type(&self) -> &str {
+        self.headers.iter().find(|(name, _)| name.eq_ignore_ascii_case("content-type")).map_or("", |(_, value)| value.as_str())
+    }
+
+    /// Preserve binary payloads represented as one Latin-1 character per byte in JSON; text uses UTF-8.
+    pub fn body_bytes(&self) -> Result<Vec<u8>, crate::Error> {
+        let media_type = self.content_type().split(';').next().unwrap_or_default().trim();
+        if !media_type.eq_ignore_ascii_case("application/octet-stream") {
+            return Ok(self.body.as_bytes().to_vec());
+        }
+        self.body
+            .chars()
+            .map(|value| {
+                u8::try_from(u32::from(value))
+                    .map_err(|_| crate::Error::local("onestop: binary Cloudflare body contains a non-byte character"))
+            })
+            .collect()
+    }
 }
 
 /// `payload` is the complete form body for the Pixel POST.
